@@ -1,0 +1,46 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build output
+dist/
+.next/
+.turbo/
+*.tsbuildinfo
+next-env.d.ts
+
+# Env — real secrets never get committed, the example does
+.env
+.env.*
+!.env.example
+
+# Test / coverage
+coverage/
+*.lcov
+
+# Local tooling artifacts (native shm shim for PRoot sandboxes)
+scripts/*.so
+scripts/shmtest
+scripts/shmtest.c
+
+# Local runtime data (native Postgres/Redis used by scripts/dev-native.sh)
+.sandbox/
+
+# Prisma local database dumps
+*.rdb
+dump.rdb
+
+# AI / agent instructions — local only, never pushed
+AGENTS.md
+CLAUDE.md
+.polydev/
+.cursor/
+.copilot/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.log

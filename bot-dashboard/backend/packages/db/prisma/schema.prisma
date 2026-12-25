@@ -1,0 +1,115 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum Channel {
+  WHATSAPP
+  TELEGRAM
+}
+
+enum BotStatus {
+  OFFLINE
+  STARTING
+  CONNECTED
+  CONNECTING
+  FAILED
+  DISABLED
+}
+
+model User {
+  id           String   @id @default(uuid())
+  email        String   @unique
+  name         String
+  googleId     String?  @unique
+  avatar       String?
+  role         Role     @default(USER)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  bots         BotInstance[]
+  auditLogs    AuditLog[] @relation("Actor")
+}
+
+model Plan {
+  id            String  @id @default(uuid())
+  name          String  @unique
+  priceMonthly  Int     @default(0)
+  maxBots       Int     @default(1)
+  maxMessages   Int     @default(1000)
+  features      String  @default("[]")
+  createdAt      DateTime @default(now())
+  bots          BotInstance[]
+}
+
+model BotInstance {
+  id          String   @id @default(uuid())
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  planId      String?
+  plan        Plan?    @relation(fields: [planId], references: [id])
+  name        String
+  channel     Channel
+  phoneNumber String?
+  telegramTokenEnc String?
+  status      BotStatus @default(OFFLINE)
+  enabled     Boolean  @default(true)
+  lastSeen   DateTime?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  featureConfigs BotFeatureConfig[]
+  session     BotSession?
+  usage       UsageDaily[]
+}
+
+model BotFeatureConfig {
+  id      String   @id @default(uuid())
+  botId   String
+  bot     BotInstance @relation(fields: [botId], references: [id], onDelete: Cascade)
+  feature String
+  config  Json
+  updatedAt DateTime @updatedAt
+
+  @@unique([botId, feature])
+}
+
+model BotSession {
+  id      String   @id @default(uuid())
+  botId   String   @unique
+  bot     BotInstance @relation(fields: [botId], references: [id], onDelete: Cascade)
+  stateEnc String
+  version Int      @default(1)
+  backupAt DateTime?
+  updatedAt DateTime @updatedAt
+}
+
+model UsageDaily {
+  id       String @id @default(uuid())
+  botId    String
+  bot      BotInstance @relation(fields: [botId], references: [id], onDelete: Cascade)
+  date     String
+  messages Int @default(0)
+  createdAt DateTime @default(now())
+
+  @@unique([botId, date])
+}
+
+model AuditLog {
+  id      String   @id @default(uuid())
+  actorId String?
+  actor   User?    @relation("Actor", fields: [actorId], references: [id], onDelete: SetNull)
+  action  String
+  entity  String?
+  entityId String?
+  payload Json?
+  ip      String?
+  createdAt DateTime @default(now())
+}
